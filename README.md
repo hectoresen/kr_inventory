@@ -23,9 +23,9 @@ This project is currently **unmaintained**, provided as-is for the community. Th
 
 In-game evidence from the local test server, December 2, 2026. The current version uses lightweight vector pictograms, not extracted game textures.
 
-![Inventory overview](docs/inventory-overview.webp)
+![Inventory overview](docs/1.png)
 
-![Dragging an item with a floating preview](docs/inventory-drag.webp)
+![Dragging an item with a floating preview](docs/2.png)
 
 ## Dependencies
 
