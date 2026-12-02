@@ -4,7 +4,7 @@
 
 Original upstream: https://github.com/opx77-framework/opx_inventory
 
-Pinned base: 02ab4e771fb730edf180fa359b3cab5d7cdcabfb (OPX Inventory 1.0.0).
+Upstream version: OPX Inventory 1.0.0, [commit 02ab4e7](https://github.com/opx77-framework/opx_inventory/commit/02ab4e771fb730edf180fa359b3cab5d7cdcabfb), November 22, 2026.
 
 Copyright (c) 2026 Luís MOUTA and OPX//77 contributors.
 
