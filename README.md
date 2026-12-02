@@ -189,6 +189,6 @@ The grid and drag preview were visually checked in-game on the original test bra
 
 ## Attribution and license
 
-Based directly on [OPX Inventory](https://github.com/opx77-framework/opx_inventory), pinned upstream commit [02ab4e771fb730edf180fa359b3cab5d7cdcabfb](https://github.com/opx77-framework/opx_inventory/tree/02ab4e771fb730edf180fa359b3cab5d7cdcabfb). Original project: OPX//77, Luís MOUTA and contributors. See [NOTICE](NOTICE.md) for provenance and license scope.
+KR Inventory is based on [OPX Inventory](https://github.com/opx77-framework/opx_inventory) by OPX//77, Luís MOUTA and contributors. See [NOTICE](NOTICE.md) for attribution, upstream version and license details.
 
 KR Inventory's original additions are provided under the [MIT License](LICENSE), without warranty. OPX//77 publicly states that its framework is MIT licensed; the pinned legacy resource itself contains no separate LICENSE file. The upstream copyright and license scope are not replaced by this project's license. Game trademarks and screenshot content remain with their respective owners.
