@@ -121,6 +121,16 @@ local provider = exports.opx_core:GetProvider('inventory')
 
 Slot moves and sorting are **client-side presentation only**. They do not change authoritative item quantities, weights, cash, or permissions. The server still validates actions, distance, capacity and ownership. No debug resource or native RTTI access is required.
 
+## Development checks
+
+From the resource root, with Lua 5.4 and Busted installed:
+
+```bash
+busted tests
+```
+
+The included specs cover Lua syntax, slot reconciliation, sorting, item movement, mocked NativeUI interactions and preference restoration. They are not a substitute for in-game tests.
+
 ## Status and limitations
 
 The grid and drag preview were visually checked in-game on the original test branch. The standalone resource name and installation are not yet independently runtime-tested. Automated Lua tests and full multiplayer regression tests were not run for this publication. Native game icon rendering was investigated but not established; no extracted game icon library is bundled. There is no active maintenance or production-readiness guarantee.

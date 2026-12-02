@@ -1,0 +1,191 @@
+local resource = 'client/modules/'
+local Layout = assert(loadfile(resource .. 'layout.lua'))()
+
+local function load_grid(fail_create, saved)
+    saved = saved or {}
+    local state = { actions = {}, events = {}, closes = 0, visible = false, focused = false, time = 0 }
+    local doc = {}
+    function doc:onModel(name, callback) state.events[name] = callback end
+    function doc:on(name, selector, callback)
+        if type(selector) == "function" then state.events[name] = selector
+        else state.events[name .. ":" .. selector] = callback end
+    end
+    function doc:watch() end
+    function doc:class() end
+    function doc:state() return { width = 1920, height = 1080 } end
+    function doc:rect() return { x = 500, y = 250, width = 900, height = 550 } end
+    function doc:style(selector, values)
+        if selector == '#drag-ghost' then state.ghost_style = values else state.style = values end
+    end
+    function doc:merge(_, model)
+        state.model = state.model or {}
+        for k, v in pairs(model) do state.model[k] = v end
+    end
+    function doc:set(_, key, value) state.model[key] = value end
+    function doc:show() state.visible = true end
+    function doc:hide() state.visible = false end
+    function doc:focus() state.focused = true end
+    function doc:blur() state.focused = false end
+    local env = {
+        require = function(name)
+            if name == "client.modules.layout" then return Layout end
+            if name == "client.modules.preferences" then
+                return {
+                    read = function(key) return saved[key] or {} end,
+                    write = function(key, data) if key then saved[key] = data end end,
+                }
+            end
+            return { t = function(key) return key end, weight = tostring }
+        end,
+        SetTimeout = function(_, callback) callback() end,
+        GetGameTimer = function() return state.time end,
+        Open77 = { ui = { create = function()
+            if fail_create then return nil, "unavailable" end
+            return doc
+        end } },
+    }
+    setmetatable(env, { __index = _G })
+    local grid = assert(loadfile("client/modules/grid.lua",
+        "t", env))()
+    local function show(rows, used)
+        return grid.show(rows, { slots = 40, used = used, weightG = 500, capacityG = 30000 }, "500", true,
+            function(key, action) state.actions[#state.actions + 1] = { key, action } end,
+            function() state.closes = state.closes + 1 end, "CID1")
+    end
+    return grid, state, show
+end
+
+local function row(key, label, weight)
+    return { key = key, label = label, detail = "500 g", count = "2", icon = "water", can_use = true,
+        weight_g = weight or 500 }
+end
+
+describe("KR Inventory grid", function()
+    it("renders 40 slots without manufacturing items and selects by identity", function()
+        local grid, s, show = load_grid()
+        assert.is_true(show({ row("stack:water", "Agua"), row("instance:1", "Tarjeta") }, 2))
+        assert.is_true(grid.is_open())
+        assert.is_true(s.visible)
+        assert.is_true(s.focused)
+        assert.are.equal("2 / 40", s.model.slots)
+        assert.is_true(s.model.cells[40].visible)
+        assert.is_false(s.model.cells[41].visible)
+        assert.is_false(s.model.cells[3].occupied)
+        assert.are.equal("500", s.model.cells[1].weight)
+        assert.are.equal("", s.model.cells[3].weight)
+        s.events.select_item("instance:1")
+        s.events.action("inspect")
+        assert.same({ "instance:1", "inspect" }, s.actions[1])
+        assert.is_true(show({ row("instance:1", "Tarjeta"), row("stack:water", "Agua") }, 2))
+        assert.are.equal("instance:1", s.model.selected)
+        assert.is_true(show({ row("stack:water", "Agua") }, 1))
+        assert.are.equal("stack:water", s.model.selected)
+        assert.is_true(show({}, 0))
+        assert.is_false(s.model.has_item)
+        s.events.action("use")
+        assert.are.equal(1, #s.actions)
+    end)
+
+    it("updates cash and releases focus once on closure", function()
+        local grid, s, show = load_grid()
+        assert.is_true(show({}, 0))
+        grid.set_cash("250")
+        assert.are.equal("250", s.model.cash)
+        s.events.action("cash")
+        assert.same({ "", "cash" }, s.actions[1])
+        s.events.keydown({ key = "escape" })
+        grid.close(true)
+        assert.is_false(grid.is_open())
+        assert.is_false(s.visible)
+        assert.is_false(s.focused)
+        assert.are.equal(1, s.closes)
+        assert.is_true(grid.just_closed())
+        s.time = 201
+        assert.is_false(grid.just_closed())
+    end)
+
+    it("moves to empty slots, swaps occupied slots, and restores after reconnect", function()
+        local saved = {}
+        local _, s, show = load_grid(false, saved)
+        local rows = { row("a", "Water", 100), row("b", "Bread", 500) }
+        assert.is_true(show(rows, 2))
+        s.events["mousedown:.cell"]({ id = "slot-1", button = 0, mouse_x = 10, mouse_y = 10 })
+        s.events.mousemove({ id = "slot-40", mouse_x = 30, mouse_y = 30 })
+        assert.is_true(s.model.ghost_visible)
+        assert.are.equal("Water", s.model.ghost_label)
+        assert.are.equal("100", s.model.ghost_weight)
+        assert.is_table(s.ghost_style)
+        s.events["mouseup:.cell"]({ id = "slot-40", button = 0 })
+        assert.is_false(s.model.ghost_visible)
+        assert.are.equal("a", s.model.cells[40].key)
+        assert.is_false(s.model.cells[1].occupied)
+        s.time = 200
+        s.events["mousedown:.cell"]({ id = "slot-40", button = 0, mouse_x = 10, mouse_y = 10 })
+        s.events.mousemove({ id = "slot-2", mouse_x = 30, mouse_y = 30 })
+        s.events["mouseup:.cell"]({ id = "slot-2", button = 0 })
+        assert.are.equal("a", s.model.cells[2].key)
+        assert.are.equal("b", s.model.cells[40].key)
+        local _, restored, reconnect = load_grid(false, saved)
+        assert.is_true(reconnect(rows, 2))
+        assert.are.equal("a", restored.model.cells[2].key)
+        assert.are.equal("b", restored.model.cells[40].key)
+        restored.events.sort("weight")
+        assert.are.equal("b", restored.model.cells[1].key)
+        assert.are.equal("a", restored.model.cells[2].key)
+        restored.events.sort("name")
+        assert.are.equal("b", restored.model.cells[1].key)
+        assert.are.equal("a", restored.model.cells[2].key)
+    end)
+
+    it("persists a clamped window position without treating actions as drag handles", function()
+        local saved = {}
+        local _, s, show = load_grid(false, saved)
+        assert.is_true(show({}, 0))
+        assert.is_nil(s.events["mousedown:#panel"])
+        assert.is_nil(s.events["mousedown:#content"])
+        for _, control in ipairs({ "close-button", "sort-name", "sort-weight" }) do
+            local zone = control == "close-button" and "#heading" or "#foot"
+            s.events["mousedown:" .. zone]({ targetId = control, button = 0, mouse_x = 550, mouse_y = 300 })
+            s.events.mousemove({ mouse_x = 1800, mouse_y = 1000 })
+            s.events.mouseup({ button = 0 })
+            assert.is_nil(saved["kr_inventory:window:v1"])
+        end
+        s.events["mousedown:.cell"]({ id = "slot-10", button = 0, mouse_x = 550, mouse_y = 300 })
+        s.events.mousemove({ mouse_x = 1800, mouse_y = 1000 })
+        s.events.mouseup({ button = 0 })
+        assert.is_nil(saved["kr_inventory:window:v1"])
+        for _, zone in ipairs({ "#heading", "#header-rule", "#footer-rule", "#foot" }) do
+            assert.is_function(s.events["mousedown:" .. zone])
+        end
+        s.events["mousedown:#foot"]({ targetId = "foot", button = 0, mouse_x = 550, mouse_y = 300 })
+        s.events.mousemove({ mouse_x = 3000, mouse_y = 2000 })
+        s.events.mouseup({ button = 0 })
+        assert.same({ x = 1, y = 1 }, saved["kr_inventory:window:v1"])
+        local _, restored, reconnect = load_grid(false, saved)
+        assert.is_true(reconnect({}, 0))
+        assert.are.equal("53.12500%", restored.style.left)
+        assert.are.equal("49.07407%", restored.style.top)
+    end)
+
+    it("hides preview on cancellation and omits unknown weight", function()
+        local grid, s, show = load_grid()
+        local item = row("unknown", "Unknown")
+        item.weight_g = nil
+        assert.is_true(show({ item }, 1))
+        assert.are.equal("", s.model.cells[1].weight)
+        s.events["mousedown:.cell"]({ id = "slot-1", button = 0, mouse_x = 10, mouse_y = 10 })
+        s.events.mousemove({ id = "slot-2", mouse_x = 30, mouse_y = 30 })
+        assert.is_true(s.model.ghost_visible)
+        grid.close(true)
+        assert.is_false(s.model.ghost_visible)
+    end)
+
+    it("reports an unavailable document for the native fallback", function()
+        local grid, s, show = load_grid(true)
+        local ok, why = show({}, 0)
+        assert.is_false(ok)
+        assert.are.equal("unavailable", why)
+        assert.is_false(grid.is_open())
+        assert.is_false(s.focused)
+    end)
+end)
