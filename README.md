@@ -85,22 +85,6 @@ Config.visualGrid = true
 
 Other settings cover cash, targeting, weapon slots, ammo sync, rate limits and starter items. The inventory registers the ID card; other resources register items and their behavior. The grid's built-in translations cover common OPX items; custom item labels/descriptions and external dialogs depend on their owning resources.
 
-## Staff commands
-
-Grant the applicable ACL permissions (`command.giveitem`, `command.giveweapon`, `command.removeitem`, `command.clearinventory`, `command.inventory`). A loaded character is required.
-
-| Command | Purpose |
-| --- | --- |
-| `/giveitem me water 5` | Give five water items (requires opx_needs) |
-| `/giveitem me bread 3` | Give bread |
-| `/giveitem me soda 2` | Give soda |
-| `/removeitem me water 2` | Remove items |
-| `/giveweapon <id\|me> <weaponItem> [ammo]` | Give registered weapon |
-| `/inventory <id>` | Staff read-only view |
-| `/clearinventory me` | Clear all items; destructive |
-
-Server console commands omit the slash and use the numeric player ID instead of `me`; the staff view is in-game only.
-
 ## For developers
 
 KR Inventory retains the OPX Inventory synchronous export contract ([types.lua](types.lua)) and original `opx_inventory:*` / `opx:inventory:*` events. Resolve the inventory provider from OPX Core, e.g.:
