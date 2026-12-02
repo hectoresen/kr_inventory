@@ -1,0 +1,71 @@
+/* Compact centered panel: 90% scale, then 95% width. Height follows content within the viewport cap. */
+body { width: 100%; height: 100%; font-family: "Rajdhani"; font-size: 13.77dp; color: #e3f4f8; pointer-events: auto; }
+#panel { position: absolute; cursor: arrow; left: 29.993%; top: 50%; width: 40.014%; height: auto; max-height: 64.638%; transform: translateY(-50%); box-sizing: border-box; padding: 17.82dp; background-color: #0b2538b8; border: 0.81dp #448998a6; display: flex; flex-direction: column; pointer-events: auto; backdrop-filter: blur(3.6dp) saturate(1.08); }
+#heading, #foot, .section { display: flex; align-items: center; flex-shrink: 0; }
+#foot, .section { font-family: "Chakra Petch"; font-size: 10.53dp; letter-spacing: 0.13em; color: #62dce2; }
+#heading { font-family: "Chakra Petch"; font-size: 26.73dp; letter-spacing: 0.12em; color: #e3f4f8; margin: 1.8dp 0 6.48dp; }
+.spacer { flex: 1; }
+.close { flex-shrink: 0; font-family: "Chakra Petch"; font-size: 10.53dp; letter-spacing: 0.08em; padding: 4.05dp 8.1dp; border: 0.81dp #315660; cursor: pointer; pointer-events: auto; color: #9dc8ce; }
+.close:hover { color: #fff; border-color: #67eff5; }
+.rule { height: 0.81dp; flex-shrink: 0; background-color: #4b9cab80; margin: 4.05dp 0 8.1dp; }
+#content { display: flex; flex: 0 1 auto; min-height: 0; }
+/* Five equal columns; eight rows at 40 slots. The viewport cap keeps smaller screens scrollable. */
+#left { width: 72%; min-height: 0; flex-shrink: 0; display: flex; flex-direction: column; padding-right: 9.72dp; box-sizing: border-box; }
+#right { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; pointer-events: auto; display: flex; flex-direction: column; padding: 7.2dp; background-color: #102b3c78; border: 0.81dp #4b879666; }
+.section { margin-bottom: 6.48dp; }
+#right .section { font-size: 9.72dp; letter-spacing: 0.03em; }
+.muted { color: #a4bdc5; }
+#scroll { flex: 0 1 auto; min-height: 0; max-height: 489dp; overflow-y: auto; pointer-events: auto; }
+#grid { display: flex; flex-wrap: wrap; }
+.weight-section { margin-top: 6dp; flex-shrink: 0; }
+.actions-gap { height: 6dp; flex-shrink: 0; }
+.cell { position: relative; width: 19%; height: 57.817dp; flex-shrink: 0; margin: 1.62dp 0.4%; box-sizing: border-box; border: 0.81dp #4a788638; background-color: #142f4050; }
+.slot-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; fill: #00000000; stroke: #70c4d17a; stroke-width: 0.9dp; pointer-events: none; }
+.cell.occupied { cursor: pointer; pointer-events: auto; background-color: #19445899; }
+.cell.occupied .slot-frame { stroke: #82dae1b8; }
+.cell.occupied:hover, .cell.selected { border-color: #69e9ee99; background-color: #245c72cc; }
+.cell.occupied:hover .slot-frame, .cell.selected .slot-frame { stroke: #a0f4f7; stroke-width: 1.35dp; }
+.cell-icon { position: absolute; top: 3dp; left: 24%; width: 52%; height: 29dp; pointer-events: none; }
+.cell-icon path, .detail-icon path { display: block; width: 100%; height: 100%; fill: #00000000; stroke: #87cbd2; stroke-width: 1.215dp; stroke-linejoin: round; stroke-linecap: round; }
+.cell.selected .cell-icon path { stroke: #e0fbff; }
+.count { position: absolute; right: 2.43dp; top: 1.62dp; font-size: 10.53dp; color: #d7f6f7; pointer-events: none; }
+.cell-label { position: absolute; left: 2.43dp; right: 2.43dp; bottom: 12dp; font-size: 10.012dp; text-align: center; white-space: nowrap; overflow: hidden; color: #a6cbd0; pointer-events: none; }
+.cell-weight { position: absolute; left: 2.43dp; right: 2.43dp; bottom: 1.8dp; font-size: 8.6dp; text-align: center; color: #9dcbd4; pointer-events: none; }
+.track { height: 4.05dp; background-color: #24424b; margin: 0 0 4.86dp; flex-shrink: 0; }
+.fill { height: 4.05dp; background-color: #5de0e4; }
+.detail-icon { width: 43.2dp; height: 43.2dp; margin: 4.5dp auto; flex-shrink: 0; }
+.item-title { font-family: "Chakra Petch"; font-size: 16.65dp; color: #e6faff; flex-shrink: 0; }
+.detail, .description { color: #c1d9e3; font-size: 12.15dp; margin-top: 4.86dp; }
+.description { max-height: 56.7dp; overflow-y: auto; flex-shrink: 0; }
+.action { height: 25.92dp; margin-top: 4.05dp; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #a5e0e5; border: 0.81dp #37626c; background-color: #153849c9; cursor: pointer; pointer-events: auto; font-family: "Chakra Petch"; font-size: 10.53dp; }
+.action.primary { background-color: #236573db; border-color: #58dbe3; color: #e7ffff; }
+.action.danger { background-color: #482b36d9; color: #f0a3a3; border-color: #80484e; }
+.action:hover { border-color: #a0f4f7; color: #fff; }
+.cash { margin-top: 8.1dp; padding: 5.67dp; display: flex; flex-direction: column; flex-shrink: 0; border-top: 0.81dp #315660; color: #91bbc3; cursor: pointer; pointer-events: auto; font-size: 10.53dp; }
+.cash:hover { background-color: #16363d; }
+.balance { color: #64e0e0; font-size: 17.82dp; font-family: "Chakra Petch"; }
+#foot { margin-top: 3.24dp; font-size: 8.91dp; color: #a0c3ce; }
+
+/* Window move cursor only on header/footer and their dividers. */
+#heading, #foot, .drag-rule { cursor: move; }
+#heading > span, #foot > span, #heading > .spacer, #foot > .spacer { pointer-events: none; }
+.drag-rule { height: 7dp; margin: 0 0 5.86dp; background-color: #00000000; border-top: 0.81dp #4b9cab80; box-sizing: border-box; }
+#content, #scroll, #grid, .cell, #right { cursor: arrow; }
+.cell.occupied, .clickable { cursor: pointer; }
+/* Interactive controls are distinct from the draggable panel background. */
+.clickable span { pointer-events: none; }
+.close { font-size: 19dp; padding: 1dp 8dp; letter-spacing: 0; }
+.sort-button { cursor: pointer; pointer-events: auto; color: #b7dce5; border: 0.81dp #4a829799; background-color: #16384eaa; padding: 5dp 8dp; margin-right: 6dp; }
+.sort-button:hover { color: #fff; border-color: #69e9ee; }
+.cell.drag-source { opacity: 0.35; border-color: #7be8ef; }
+.cell.drag-source .cell-icon, .cell.drag-source .cell-label, .cell.drag-source .cell-weight, .cell.drag-source .count { opacity: 0.35; }
+.cell.drag-target { background-color: #32768bb8; border-color: #a0f4f7; }
+.cell.drag-target .slot-frame { stroke: #d3ffff; stroke-width: 1.8dp; }
+#drag-ghost { position: absolute; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 78dp; height: 62dp; box-sizing: border-box; background-color: #164557ee; border: 1.35dp #a0f4f7; box-shadow: 0 0 10dp #55cfda88; pointer-events: none; opacity: 0.95; }
+#drag-ghost * { pointer-events: none; }
+.ghost-icon { position: absolute; left: 24%; top: 3dp; width: 52%; height: 31dp; }
+.ghost-icon path { display: block; width: 100%; height: 100%; fill: #00000000; stroke: #d3ffff; stroke-width: 1.35dp; stroke-linejoin: round; stroke-linecap: round; }
+.ghost-count { position: absolute; right: 3dp; top: 2dp; font-size: 10.53dp; color: #e5ffff; }
+.ghost-label, .ghost-weight { position: absolute; left: 3dp; right: 3dp; text-align: center; white-space: nowrap; overflow: hidden; }
+.ghost-label { bottom: 13dp; font-size: 10.012dp; color: #efffff; }
+.ghost-weight { bottom: 2dp; font-size: 8.6dp; color: #b8e3eb; }
