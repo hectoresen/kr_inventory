@@ -8,16 +8,28 @@ This project is currently **unmaintained**, provided as-is for the community. Th
 
 ## Features
 
+### KR Inventory enhancements
+
 - 5-column grid with 40 slots by default, weight bar, cash balance and contextual item details.
 - Every occupied slot shows the icon, name, stack quantity and total stack weight when available.
 - Sort by name (A–Z) or total stack weight (heaviest first).
 - Drag items between slots, including swapping occupied slots; a floating preview follows the cursor.
 - Move the window by dragging the header, footer or their dividers (not buttons or item slots).
 - Open/close with **I** (configurable/rebindable); **Esc** or the close button closes the window.
-- Item actions are inherited from OPX: use, equip/unequip, show, give, inspect and destroy, depending on the item definition and server rules.
 - Local persistence of window position and per-character slot layout; no additional database schema.
 - English and Spanish UI, selectable in `config.lua`; original OPX list available as fallback.
-- Original OPX stashes, staff commands, metadata, weapons/ammo, starter kit and provider API remain available. Stashes and staff views retain their original OPX menus.
+### Original OPX Inventory functionality
+
+KR Inventory is a replacement inventory provider, not just a visual overlay. It retains the original OPX server implementation and functionality:
+
+- **Pockets and stashes:** persistent inventories with configurable weight, slot and stack limits; stash deposit/withdrawal through the original OPX menus. Other resources control stash access.
+- **Item types:** stackable items, unique instances and per-instance metadata, including character metadata on ID cards.
+- **Contextual actions:** use, equip/unequip, give, show, inspect and destroy, according to the item definition and server rules. Item effects are implemented by the registering resource.
+- **Weapons and ammunition:** weapon instances, serial numbers, equipped slots and periodic ammunition synchronization. A disconnect between syncs can retain the last synchronized ammo value.
+- **Player interaction:** give items or cash to nearby players and show ID cards. With `opx_target`, these are also available through the targeting eye. Showing a card does not transfer it.
+- **Starter kit:** granted once per character; the default includes an ID card and water/bread when registered. Unregistered starter items are skipped, not granted later.
+- **Administration:** restricted staff commands for granting/removing items and weapons, clearing inventories and inspecting another player's pockets.
+- **Integration:** runtime item registration, custom use handlers, synchronous exports and inventory events for other resources.
 
 ## Screenshots
 
@@ -83,7 +95,28 @@ Config.visualGrid = true
 | `Config.starterItems` | ID card, water, bread when registered |
 | `Config.versionCheck` | false; upstream update checker disabled |
 
-Other settings cover cash, targeting, weapon slots, ammo sync, rate limits and starter items. The inventory registers the ID card; other resources register items and their behavior. The grid's built-in translations cover common OPX items; custom item labels/descriptions and external dialogs depend on their owning resources.
+| `Config.cash` | Cash transfers enabled, `money` account, maximum 1,000,000 per transfer |
+| `Config.weapons` | Slots 1–3, ammo sync every 60 s, strip unknown weapons |
+| `Config.target` / `Config.show` | Targeting and showable-item interactions enabled |
+| `Config.giveAnimation` | `give`; requires optional `open77_animations` |
+| `Config.actionsPerSecond` / `Config.blockHub` | 4 requests/s; block the vanilla RPG hub while a character is loaded |
+| `Config.commands` | Rename individual staff commands or set them to `false` to disable registration |
+
+The inventory registers the ID card; other resources register items and their behavior. The grid's built-in translations cover common OPX items; custom item labels/descriptions and external dialogs depend on their owning resources.
+
+## Staff commands (inherited from OPX)
+
+These are the existing OPX administration commands, not KR-specific additions. Names are configurable in `Config.commands`. Grant authorized staff the corresponding ACL permissions (`command.<name>`).
+
+| Default command syntax | Purpose |
+| --- | --- |
+| `giveitem <playerId\|me> <item> [count] [key=value ...]` | Grant registered items, optionally with instance metadata |
+| `giveweapon <playerId\|me> <weaponItem> [ammo]` | Grant a registered weapon with optional magazine ammunition |
+| `removeitem <playerId\|me> <item> [count]` | Remove items from a player's pockets |
+| `clearinventory <playerId\|me>` | Destroy all items in the target inventory (destructive) |
+| `inventory <playerId>` | Open a read-only staff view of another player's pockets (in-game only) |
+
+Use a slash prefix in game. `me` refers to the invoking player; use a numeric player ID from the server console. Commands require the relevant player inventory to be loaded.
 
 ## For developers
 
@@ -94,8 +127,43 @@ local provider = exports.opx_core:GetProvider('inventory')
 -- Use the provider's RegisterItem, RegisterUsable, AddItem, etc.
 ```
 
-- Server exports: `RegisterItem`, `UnregisterItem`, `RegisterUsable`, `AddItem`, `RemoveItem`, `HasItem`, `CanCarry`, `GetItems`, `GetItemNames`, `OpenStash`.
-- Client exports: `GetItemCount`, `HasItem`, `GetItems`, `GetItemNames`; counts event `opx:inventory:counts`.
+### Server exports
+
+| Signature | Result / purpose |
+| --- | --- |
+| `AddItem(source, item, count, meta?)` | `ok, reason?`; add items, metadata creates instances |
+| `RemoveItem(source, item, count, instanceId?)` | `ok, reason?`; remove stack items or instances |
+| `HasItem(source, item, count?)` | Boolean ownership/count check |
+| `CanCarry(source, item, count)` | `ok, reason?`; weight, slot and stack limits |
+| `GetItems(source)` | Inventory rows or `nil, reason` |
+| `GetItem(source, item)` | Item totals and instances or `nil, reason` |
+| `SetItemMeta(source, instanceId, metaPatch)` | Update instance metadata; weapon system keys are reserved |
+| `RegisterItem(item, definition)` | Register or update a resource-owned catalogue entry |
+| `UnregisterItem(item)` | Remove the caller's catalogue definition |
+| `GetItemDefinition(item)` | Catalogue definition or `nil` |
+| `GetItemNames()` | Sorted catalogue IDs |
+| `RegisterUsable(item, exportName)` | Register the caller's item-use handler |
+| `OpenStash(source, name, options?)` | `ok, reason?`; options: `label`, `capacityG`, `slots` |
+| `GiveItemTo(source, target, item, count, instanceId?)` | Transfer items; caller is responsible for distance/access checks |
+| `GiveCash(source, target, amount)` | Transfer money through OPX Core; caller is responsible for distance/access checks |
+
+Register item definitions on your resource's start and whenever the inventory provider starts. Definitions support `label`, `description`, `weightG`, `unique`, `maxStack`, `usable`, `showable`, `weapon`, `ammo` and `characterMeta`. The `weapon` field is a native TweakDB record; `ammo` identifies its stackable ammunition item. Do not change the `unique` flag of items already held by players.
+
+`RegisterUsable` calls the owning resource's export with `(source, item, instanceId, meta)`; returning `true` consumes one item. The callback may yield even though inventory exports themselves are synchronous. See [types.lua](types.lua) for complete return types, metadata constraints and error reasons.
+
+### Client exports and events
+
+Read-only client exports: `GetItemCount(item)`, `HasItem(item, count?)`, `GetItems()`, `GetItemNames()`, `GetItemLabel(item)`, `GetItemDescription(item)`. These use the latest server snapshot for display, not authorization.
+
+| Event | Side / arguments |
+| --- | --- |
+| `opx:inventory:changed` | Server: `source, item, delta` (not every ammo or stash-only change; see types.lua) |
+| `opx:inventory:itemRegistered` | Server: `item, resource` |
+| `opx:inventory:itemUnregistered` | Server: `item` |
+| `opx:inventory:counts` | Client: `counts` (complete item-to-count map) |
+
+### Implementation
+
 - `server/`: original authoritative inventory logic, persistence, limits, actions and validation.
 - `client/modules/ui.lua`: OPX snapshot and action adapter.
 - `client/modules/grid.lua`, `ui/inventory.rml`, `ui/inventory.rcss`: NativeUI rendering, pointer events and visual layout.
