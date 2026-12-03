@@ -36,9 +36,13 @@ RegisterNetEvent('opx_inventory:view', function(view, open)
 	UI.showPockets(view, open == true)
 end)
 
-RegisterNetEvent('opx_inventory:stash', function(name, label, box, pockets)
+RegisterNetEvent('opx_inventory:stash', function(name, label, box, pockets, initial)
 	if type(name) ~= 'string' then return end
-	UI.showStash(name, label, box, pockets)
+	UI.showStash(name, label, box, pockets, initial == true)
+end)
+
+RegisterNetEvent('kr_inventory:stashResult', function(name, token, ok, why)
+	UI.stashResult(name, token, ok == true, why)
 end)
 
 RegisterNetEvent('opx_inventory:staffView', function(target, view)
