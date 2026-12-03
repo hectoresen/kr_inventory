@@ -71,4 +71,6 @@ body { width: 100%; height: 100%; font-family: "Rajdhani"; font-size: 13.77dp; c
 .ghost-weight { bottom: 2dp; font-size: 8.6dp; color: #b8e3eb; }
 
 /* Keep art in the existing blue layout; do not tint full-color assets. */
-.vector-art, .item-art { display: block; width: 100%; height: 100%; pointer-events: none; }
+.vector-art { display: block; width: 100%; height: 100%; pointer-events: none; }
+.cell-icon, .detail-icon, .ghost-icon { display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.item-art { display: block; flex: 0 0 auto; width: auto; max-width: 100%; height: 100%; pointer-events: none; }
