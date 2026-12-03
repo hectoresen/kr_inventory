@@ -82,3 +82,11 @@ body { width: 100%; height: 100%; font-family: "Rajdhani"; font-size: 13.77dp; c
 .search-clear { flex-shrink: 0; margin-left: 4dp; padding: 2dp 7dp; border: 0.81dp #448998a6; color: #a5e0e5; }
 .search-count { flex-shrink: 0; margin-left: 5dp; color: #62dce2; font-size: 11dp; }
 .search-hint { flex-shrink: 0; margin: 2dp 0 4dp; color: #a4bdc5; font-size: 10dp; }
+
+.hotbar { flex-shrink: 0; margin-top: 5dp; }
+.hotbar-slots, .hotbar-controls { display: flex; flex-direction: row; }
+.hotbar-slot { flex: 1; min-width: 0; margin-right: 4dp; padding: 3dp; border: 0.81dp #4a7886; background-color: #142f4050; }
+.hotbar-slot.occupied { background-color: #19445899; }
+.hotbar-use { color: #e3f4f8; font-size: 10dp; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.hotbar-control { color: #a5e0e5; border: 0.81dp #37626c; padding: 1dp 5dp; margin-right: 3dp; cursor: pointer; }
+.hotbar-control:hover, .hotbar-use:hover { color: #fff; }
