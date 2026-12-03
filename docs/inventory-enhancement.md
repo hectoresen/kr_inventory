@@ -75,3 +75,19 @@ python tools/crop_item_icons.py --atlas /path/to/item_icons1.inkatlas.json --tex
 ```
 
 The example paths are placeholders; use actual exported filenames. This tool crops one atlas per invocation, keeps the original crop resolution/alpha, and refuses missing/ambiguous parts and existing output. An interrupted write can leave partial output; rerun in a new scratch directory. Nothing is automatically copied into the resource or distributed.
+
+## 2026-12-03 — NativeUI image integration (experimental)
+
+Implemented an opt-in local PNG path in Config.itemArt (false by default). The OPX adapter carries the registered item ID to the presentation row; the grid resolves only ui/item-icons/<item_id>.png using LoadResourceFile, validates the PNG signature and caches existence for the resource lifetime. Unconfigured, absent, unsafe or non-PNG files use the existing SVG pictogram. No arbitrary metadata paths, remote image requests, game API changes or new runtime dependencies. The file signature is not a complete decoder validation.
+
+Slots, selected-item details and drag preview now support NativeUI img bindings. Evidence for the approach: LightRP's [Native HUD RML](https://github.com/Open2077/light-rp/blob/9c72ef02bc56419528e9f8c3f1ecf4b64ac4e8cc/resources/gamemodes/op77_lightrp/ui/native/hud.rml), [HUD Lua](https://github.com/Open2077/light-rp/blob/9c72ef02bc56419528e9f8c3f1ecf4b64ac4e8cc/resources/gamemodes/op77_lightrp/client/native/hud.lua) and [HUD RCSS](https://github.com/Open2077/light-rp/blob/9c72ef02bc56419528e9f8c3f1ecf4b64ac4e8cc/resources/gamemodes/op77_lightrp/ui/native/hud.rcss). KR's own build is older than the reference may require; test its actual client. Added two mocked grid specs, not executed here. No actual game artwork bundled.
+
+### Local smoke test (development server only)
+1. Checkout enhancement/inventory in the standalone resource; verify the existing provider configuration and backup the test data.
+2. Run Python synthetic tests and Lua Busted tests. Extract and crop a known actual game icon or use a self-created transparent PNG for the initial UI test. Do not distribute third-party art without checking rights.
+3. Put that PNG in ui/item-icons/water.png (or use an exact registered item ID). The new manifest glob includes PNG files.
+4. Change Config.itemArt to true; restart/reconnect so the new resource manifest and cached file lookups are refreshed.
+5. With water and an item without art in the pockets, inspect both slots, details and drag previews. Confirm layout, colors, image sizing, vector fallback, pointer events, swapping, sort and actions. Repeat with the option false.
+6. If the PNG fails to load despite passing the signature check, collect Open77 client logs and actual resource cache/manifest paths; do not assume decoder support or permissions. The option can be disabled immediately. A game-side decoding error is not currently detectable in the mocked model, so a file that passes the signature but fails decoding may show blank art.
+
+Current blocker: this environment has no game installation, no standard Lua/Busted executable, and direct GitHub cloning failed due to DNS; real extraction and rendering remain unverified. Existing vector markup now has an additional wrapper for conditional rendering, so validate the default layout too. No changes to server data or actions.
