@@ -1,7 +1,7 @@
 local resource = 'client/modules/'
 local Layout = assert(loadfile(resource .. 'layout.lua'))()
 
-local function load_grid(fail_create, saved)
+local function load_grid(fail_create, saved, art)
     saved = saved or {}
     local state = { actions = {}, events = {}, closes = 0, visible = false, focused = false, time = 0 }
     local doc = {}
@@ -27,6 +27,12 @@ local function load_grid(fail_create, saved)
     function doc:focus() state.focused = true end
     function doc:blur() state.focused = false end
     local env = {
+        Config = { itemArt = art ~= nil and art.enabled == true },
+        GetCurrentResourceName = function() return "kr_inventory" end,
+        LoadResourceFile = function(resource, path)
+            assert(resource == "kr_inventory")
+            return art and art.files and art.files[path]
+        end,
         require = function(name)
             if name == "client.modules.layout" then return Layout end
             if name == "client.modules.preferences" then
@@ -84,6 +90,34 @@ describe("KR Inventory grid", function()
         assert.is_false(s.model.has_item)
         s.events.action("use")
         assert.are.equal(1, #s.actions)
+    end)
+
+    it("uses local art for slots, details and drag; missing and unsafe IDs use vectors", function()
+        local art = { enabled = true, files = { ["ui/item-icons/water.png"] = "\137PNG\r\n\26\nsynthetic" } }
+        local _, s, show = load_grid(false, {}, art)
+        local water, missing, unsafe = row("a", "Water"), row("b", "Missing"), row("c", "Unsafe")
+        water.item, missing.item, unsafe.item = "water", "missing", "../water"
+        assert.is_true(show({ water, missing, unsafe }, 3))
+        assert.is_true(s.model.cells[1].has_image)
+        assert.are.equal("/ui/item-icons/water.png", s.model.item_image)
+        assert.is_false(s.model.cells[2].has_image)
+        assert.is_false(s.model.cells[3].has_image)
+        s.events.select_item("b")
+        assert.is_false(s.model.item_has_image)
+        s.events["mousedown:.cell"]({ id = "slot-1", button = 0, mouse_x = 10, mouse_y = 10 })
+        s.events.mousemove({ id = "slot-2", mouse_x = 30, mouse_y = 30 })
+        assert.is_true(s.model.ghost_has_image)
+        assert.are.equal("/ui/item-icons/water.png", s.model.ghost_image)
+    end)
+
+    it("retains vector art when the experimental option is disabled", function()
+        local _, s, show = load_grid(false, {}, { enabled = false, files = { ["ui/item-icons/water.png"] = "\137PNG\r\n\26\nsynthetic" } })
+        local water = row("a", "Water")
+        water.item = "water"
+        assert.is_true(show({ water }, 1))
+        assert.is_false(s.model.cells[1].has_image)
+        assert.is_false(s.model.item_has_image)
+        assert.is_truthy(s.model.cells[1].icon:find("<path", 1, true))
     end)
 
     it("updates cash and releases focus once on closure", function()
