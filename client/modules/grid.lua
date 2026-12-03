@@ -27,6 +27,23 @@ local function icon_markup(name)
     return ('<path view-box="0 0 24 24" d="%s"/>'):format(icons[name] or icons.box)
 end
 
+-- Presentation only. Resolve files by registered item ID, never metadata paths or remote URLs.
+local art_cache = {}
+local function item_image(row)
+    if not row or not Config or Config.itemArt ~= true then return '' end
+    local item = row.item
+    if type(item) ~= 'string' or not item:match('^[a-z0-9_]+$') or #item > 96 then return '' end
+    if art_cache[item] ~= nil then return art_cache[item] end
+    if type(LoadResourceFile) ~= 'function' or type(GetCurrentResourceName) ~= 'function' then return '' end
+    local path = 'ui/item-icons/' .. item .. '.png'
+    local ok, data = pcall(function() return LoadResourceFile(GetCurrentResourceName(), path) end)
+    -- PNG signature check prevents choosing empty/non-PNG files; decoder validity is a runtime test.
+    local image = ok and type(data) == 'string' and #data > 8
+        and data:sub(1, 8) == '\137PNG\r\n\26\n' and ('/' .. path) or ''
+    art_cache[item] = image
+    return image
+end
+
 local function find_row(key)
     for _, row in ipairs(current and current.rows or {}) do
         if row.key == key then return row end
@@ -42,7 +59,7 @@ end
 local function empty_cells()
     local cells = {}
     for i = 1, MAX_CELLS do
-        cells[i] = { id = 'slot-' .. i, key = '', label = '', count = '', icon = '', weight = '', visible = false, occupied = false }
+        cells[i] = { id = 'slot-' .. i, key = '', label = '', count = '', icon = '', image = '', has_image = false, weight = '', visible = false, occupied = false }
     end
     return cells
 end
@@ -76,20 +93,22 @@ local function render()
     store_positions(next_positions)
     for i = 1, slots do
         local row = arranged[i]
+        local image = item_image(row)
         cells[i] = {
             id = 'slot-' .. i, key = row and row.key or '', label = row and row.label or '', count = row and row.count or '',
-            icon = row and icon_markup(row.icon) or '', weight = row_weight(row), visible = true, occupied = row ~= nil,
+            icon = row and icon_markup(row.icon) or '', image = image, has_image = image ~= '', weight = row_weight(row), visible = true, occupied = row ~= nil,
         }
     end
     local row = find_row(selected)
     if not row then row = rows[1]; selected = row and row.key or '' end
+    local image = item_image(row)
     local capacity = tonumber(v.capacityG) or 0
     local fraction = capacity > 0 and math.max(0, math.min(100, (tonumber(v.weightG) or 0) * 100 / capacity)) or 0
     handle:merge('inventory', {
         cells = cells, t = labels(), selected = selected, has_item = row ~= nil,
         item_label = row and row.label or Locale.t('empty'),
         item_detail = row and row.detail or '', item_description = row and row.description or '',
-        item_icon = row and icon_markup(row.icon) or '', item_count = row and row.count or '',
+        item_icon = row and icon_markup(row.icon) or '', item_image = image, item_has_image = image ~= '', item_count = row and row.count or '',
         can_use = row ~= nil and row.can_use == true, can_equip = row ~= nil and row.can_equip == true,
         can_unequip = row ~= nil and row.can_unequip == true, can_show = row ~= nil and row.can_show == true,
         slots = ('%d / %d'):format(v.used or 0, v.slots or 0),
@@ -174,7 +193,9 @@ local function update_ghost(e)
             top = ('%.5f%%'):format(clamp(e.mouse_y / state.height * 100, 5, 95)),
         })
         if not drag.preview then
+            local image = item_image(row)
             handle:merge('inventory', { ghost_visible = true, ghost_icon = icon_markup(row.icon),
+                ghost_image = image, ghost_has_image = image ~= '',
                 ghost_label = row.label, ghost_count = row.count, ghost_weight = row_weight(row) })
             drag.preview = true
         end
@@ -294,9 +315,9 @@ local function ensure_document()
         document = 'ui/inventory.rml', layer = 'menu', visible = false,
         models = { inventory = {
             cells = empty_cells(), t = labels(), selected = '', has_item = false, item_label = '', item_detail = '',
-            item_description = '', item_icon = '', item_count = '', can_use = false, can_equip = false,
+            item_description = '', item_icon = '', item_image = '', item_has_image = false, item_count = '', can_use = false, can_equip = false,
             can_unequip = false, can_show = false, slots = '', weight = '', fill = '0%', cash = '', has_cash = false,
-            ghost_visible = false, ghost_icon = '', ghost_label = '', ghost_count = '', ghost_weight = '',
+            ghost_visible = false, ghost_icon = '', ghost_image = '', ghost_has_image = false, ghost_label = '', ghost_count = '', ghost_weight = '',
         } },
         events = { inventory = { 'select_item', 'action', 'close', 'sort' } },
     })
