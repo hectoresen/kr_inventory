@@ -30,15 +30,15 @@
     <div class="section"><span>{{t.grid_selected}}</span><span class="summary">{{selected_label}} · {{selected_detail}}</span></div>
     <div class="quantity" data-if="has_selection">
         <span>{{t.amount}}: {{quantity}} / {{maximum}}</span>
-        <div class="control" data-if="can_adjust" data-event-click="quantity('minus')"><span>−</span></div>
-        <div class="control" data-if="can_adjust" data-event-click="quantity('plus')"><span>+</span></div>
-        <div class="control" data-if="can_adjust" data-event-click="quantity('one')"><span>1</span></div>
-        <div class="control" data-if="can_adjust" data-event-click="quantity('half')"><span>{{t.stash_half}}</span></div>
-        <div class="control" data-if="can_adjust" data-event-click="quantity('all')"><span>{{t.stash_all}}</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="adjust_quantity('minus')"><span>−</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="adjust_quantity('plus')"><span>+</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="adjust_quantity('one')"><span>1</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="adjust_quantity('half')"><span>{{t.stash_half}}</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="adjust_quantity('all')"><span>{{t.stash_all}}</span></div>
         <div class="spacer"></div>
         <div class="control primary" data-if="can_transfer" data-event-click="transfer()"><span>{{action_label}}</span></div>
     </div>
-    <div class="hint" data-if="pending">{{status}}</div>
+    <div class="hint">{{status}}</div>
     <div class="hint" data-if="!pending">{{t.stash_hint}}</div>
 </div>
 </body>
