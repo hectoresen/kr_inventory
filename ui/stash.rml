@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <title>KR Inventory — Stash</title>
+    <link type="text/rcss" href="nui://open77/open77.rcss"/>
+    <link type="text/rcss" href="stash.rcss"/>
+</head>
+<body data-model="stash">
+<div id="stash-panel">
+    <div class="header"><span>{{t.grid_title}} / {{title}}</span><div class="spacer"></div><div class="control" data-event-click="close()" data-attr-title="t.grid_close"><span>×</span></div></div>
+    <div class="rule"></div>
+    <div class="columns">
+        <div class="column">
+            <div class="section"><span>{{t.stash_pockets}}</span><span class="summary">{{pockets_summary}}</span></div>
+            <div class="scroll"><div class="tiles">
+                <div class="tile" data-for="row : pockets" data-if="row.visible" data-class-selected="row.key == selected" data-event-click="select_item(row.key)">
+                    <span class="count">×{{row.count}}</span><span class="label">{{row.label}}</span><span class="detail">{{row.detail}}</span>
+                </div>
+            </div></div>
+        </div>
+        <div class="column">
+            <div class="section"><span>{{t.stash_container}}</span><span class="summary">{{box_summary}}</span></div>
+            <div class="scroll"><div class="tiles">
+                <div class="tile" data-for="row : box" data-if="row.visible" data-class-selected="row.key == selected" data-event-click="select_item(row.key)">
+                    <span class="count">×{{row.count}}</span><span class="label">{{row.label}}</span><span class="detail">{{row.detail}}</span>
+                </div>
+            </div></div>
+        </div>
+    </div>
+    <div class="rule"></div>
+    <div class="section"><span>{{t.grid_selected}}</span><span class="summary">{{selected_label}} · {{selected_detail}}</span></div>
+    <div class="quantity" data-if="has_selection">
+        <span>{{t.amount}}: {{quantity}} / {{maximum}}</span>
+        <div class="control" data-if="can_adjust" data-event-click="quantity('minus')"><span>−</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="quantity('plus')"><span>+</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="quantity('one')"><span>1</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="quantity('half')"><span>{{t.stash_half}}</span></div>
+        <div class="control" data-if="can_adjust" data-event-click="quantity('all')"><span>{{t.stash_all}}</span></div>
+        <div class="spacer"></div>
+        <div class="control primary" data-if="can_transfer" data-event-click="transfer()"><span>{{action_label}}</span></div>
+    </div>
+    <div class="hint" data-if="pending">{{status}}</div>
+    <div class="hint" data-if="!pending">{{t.stash_hint}}</div>
+</div>
+</body>
+</rml>
