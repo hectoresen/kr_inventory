@@ -60,6 +60,18 @@
             <div id="cash-button" class="cash clickable" data-if="has_cash" data-event-click="action('cash')"><span>{{t.grid_cash}}</span><span class="balance">{{cash}}</span></div>
         </div>
     </div>
+    <div class="hotbar" data-if="hotbar_enabled">
+        <div class="section"><span>{{t.hotbar_title}}</span><div class="spacer"></div><span class="muted">{{t.hotbar_hint}}</span></div>
+        <div class="hotbar-slots">
+            <div class="hotbar-slot" data-for="h : hotbar" data-class-occupied="h.available">
+                <div class="hotbar-use clickable" data-event-click="hotbar_use(h.slot)"><span>{{h.slot}} · {{h.label}} {{h.count}}</span></div>
+                <div class="hotbar-controls">
+                    <div class="hotbar-control clickable" data-if="can_assign_hotbar" data-event-click="hotbar_assign(h.slot)" data-attr-title="t.hotbar_assign"><span>+</span></div>
+                    <div class="hotbar-control clickable" data-if="h.assigned" data-event-click="hotbar_clear(h.slot)" data-attr-title="t.hotbar_clear"><span>×</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
     <div id="footer-rule" class="rule drag-rule"></div>
     <div id="foot">
         <div id="sort-weight" class="sort-button clickable" data-event-click="sort('weight')"><span>{{t.grid_sort_weight}}</span></div>
