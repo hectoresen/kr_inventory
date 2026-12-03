@@ -47,7 +47,7 @@ Baseline evidence: README.md, client/modules/grid.lua, client/modules/layout.lua
 
 ## Initial implementation
 
-A standalone offline atlas-cropping utility is planned under tools/. It consumes WolvenKit-exported JSON and PNG, not a live game API. It will use explicit item-ID/part mappings, reject ambiguous/missing parts and invalid UVs, emit transparent PNG files, and avoid silently overwriting output. No changes to runtime or assets at this stage.
+A standalone offline atlas-cropping utility is now committed at `tools/crop_item_icons.py`, with eight synthetic tests in `tools/tests/test_crop_item_icons.py`. It consumes WolvenKit-exported JSON and PNG, not a live game API. It uses explicit item-ID/part mappings, rejects ambiguous/missing parts and invalid UVs, emits transparent PNG files, and refuses to overwrite output. Tests are committed but have not been executed in this environment. Real game extraction and NativeUI integration are not yet verified. No changes to runtime or assets at this stage.
 
 WolvenKit extraction reference (validate CLI version on the local machine):
 - Extract matching item_icons<N>.inkatlas and item_icons<N>.xbm from the installed game's archive/pc/content and archive/pc/ep1.
@@ -58,3 +58,20 @@ WolvenKit extraction reference (validate CLI version on the local machine):
 ## Acceptance and handoff
 
 No merge until user reviews and runs local tests. Keep main untouched. Prefer small commits and document verified results vs hypotheses. If local game binaries/API access is needed, request exact evidence from user; never report tests not run. Preserve server authority and compatibility with opx_core provider exports/events, opx_inventories and third-party item registration. No new dependency or schema change in this initial stage.
+
+### Run the initial spike locally
+
+Install Pillow in a Python virtual environment, then run the synthetic tests from the repository root:
+
+```bash
+python -m pip install Pillow
+python -m unittest discover -s tools/tests -p 'test_*.py'
+```
+
+After extracting and exporting a matching atlas and texture with WolvenKit, create a JSON mapping in a scratch directory: each key is an actual registered KR item ID and each value is an exact partName from that atlas. Do not guess the part names. Run:
+
+```bash
+python tools/crop_item_icons.py --atlas /path/to/item_icons1.inkatlas.json --texture /path/to/item_icons1.png --mapping /path/to/mapping.json --output /path/to/scratch/icons
+```
+
+The example paths are placeholders; use actual exported filenames. This tool crops one atlas per invocation, keeps the original crop resolution/alpha, and refuses missing/ambiguous parts and existing output. An interrupted write can leave partial output; rerun in a new scratch directory. Nothing is automatically copied into the resource or distributed.
