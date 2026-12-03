@@ -422,7 +422,7 @@ local function grid_rows(v)
 		local def = Catalogue.get(row.item) or {}
 		mainRows[key] = row
 		rows[#rows + 1] = {
-			key = key, label = rowLabel(row), description = Locale.itemDescription(row.item) or '',
+			key = key, item = row.item, label = rowLabel(row), description = Locale.itemDescription(row.item) or '',
 			detail = rowRight(row), count = tostring(row.count), icon = Grid.icon_for(row.item, def.weapon, row.instance),
 			weight_g = tonumber(def.weightG) and tonumber(def.weightG) * (tonumber(row.count) or 0) or nil,
 			can_use = Catalogue.usable(row.item) == true,
