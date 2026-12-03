@@ -484,7 +484,10 @@ function UI.showPockets(v, open)
 end
 
 function UI.toggle()
-	if Grid.is_open() then return Grid.close(true) end
+	if Grid.is_open() then
+		if Grid.is_search_focused() then return end
+		return Grid.close(true)
+	end
 	if Grid.just_closed() then return end
 	if main and main:isOpen() then return main:close() end
 	TriggerServerEvent('opx_inventory:open')
