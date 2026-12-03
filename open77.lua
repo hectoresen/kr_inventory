@@ -38,6 +38,7 @@ files {
 	"client/modules/preferences.lua",
 	"ui/inventory.rml",
 	"ui/inventory.rcss",
+	"ui/item-icons/*.png",
 	"locales/*.json",
 }
 
