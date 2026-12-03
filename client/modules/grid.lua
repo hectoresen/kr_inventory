@@ -9,6 +9,8 @@ local positions, character_key, drag, suppress_until = {}, nil, nil, 0
 local panel_position, restore_token = nil, 0
 local search_text, search_query, search_focused = '', '', false
 local quick_until = 0
+local hotbar, hotbar_key = {}, nil
+local function hotbar_enabled() return Config and Config.hotbar == true end
 local WINDOW_KEY = 'kr_inventory:window:v1'
 local icons = {
     water = 'M9 2 H15 V6 L18 9 V21 L15 23 H9 L6 21 V9 L9 6 Z M9 6 H15 M7 12 H17 M7 18 H17',
@@ -91,10 +93,21 @@ local function store_positions(next_positions)
     end
 end
 
+local function hotbar_cells()
+    local cells = {}
+    for i = 1, 5 do
+        local key = hotbar[tostring(i)]
+        local row = type(key) == 'string' and find_row(key) or nil
+        cells[i] = { slot = tostring(i), label = row and row.label or '', count = row and row.count or '',
+            assigned = type(key) == 'string', available = row ~= nil }
+    end
+    return cells
+end
+
 local function labels()
     local result = {}
     for _, key in ipairs({ 'grid_title', 'grid_objects', 'grid_weight', 'grid_selected', 'grid_cash',
-        'grid_sort_weight', 'grid_sort_name', 'grid_close', 'grid_search', 'grid_clear_search', 'grid_no_results', 'grid_quick_hint', 'grid_filter_hint', 'use', 'equip', 'unequip', 'show', 'give', 'inspect', 'drop' }) do
+        'grid_sort_weight', 'grid_sort_name', 'grid_close', 'grid_search', 'grid_clear_search', 'grid_no_results', 'grid_quick_hint', 'grid_filter_hint', 'hotbar_title', 'hotbar_hint', 'hotbar_assign', 'hotbar_clear', 'use', 'equip', 'unequip', 'show', 'give', 'inspect', 'drop' }) do
         result[key] = (key == 'grid_close' or key:match('^grid_search') or key == 'grid_clear_search' or key:match('_hint$') or key == 'grid_no_results') and Locale.t(key) or Locale.t(key):upper()
     end
     return result
@@ -129,7 +142,8 @@ local function render()
     handle:merge('inventory', {
         cells = cells, t = labels(), selected = selected, has_item = row ~= nil,
         search_text = search_text, filtering = search_query ~= '', no_results = search_query ~= '' and matched == 0,
-        matches_count = tostring(matched),
+        matches_count = tostring(matched), hotbar_enabled = hotbar_enabled(), hotbar = hotbar_cells(),
+        can_assign_hotbar = row ~= nil and (row.can_use == true or row.can_equip == true or row.can_unequip == true),
         item_label = row and row.label or Locale.t('empty'),
         item_detail = row and row.detail or '', item_description = row and row.description or '',
         item_icon = row and icon_markup(row.icon) or '', item_image = image, item_has_image = image ~= '', item_count = row and row.count or '',
@@ -309,6 +323,39 @@ local function can_click()
     return opened and not (drag and drag.moved) and GetGameTimer() >= suppress_until
 end
 
+local function hotbar_slot(value)
+    local slot = tonumber(value)
+    return slot and slot % 1 == 0 and slot >= 1 and slot <= 5 and tostring(math.floor(slot)) or nil
+end
+
+local function assign_hotbar(value)
+    if not hotbar_enabled() or not hotbar_key or not can_click() then return end
+    local slot, row = hotbar_slot(value), find_row(selected)
+    if not slot or not row or not matches(row) or not (row.can_use or row.can_equip or row.can_unequip) then return end
+    for k, key in pairs(hotbar) do if key == row.key then hotbar[k] = nil end end
+    hotbar[slot] = row.key
+    Prefs.write(hotbar_key, hotbar)
+    render(); restore_window()
+end
+
+local function clear_hotbar(value)
+    if not hotbar_enabled() or not hotbar_key or not can_click() then return end
+    local slot = hotbar_slot(value)
+    if not slot then return end
+    hotbar[slot] = nil
+    Prefs.write(hotbar_key, hotbar)
+    render(); restore_window()
+end
+
+local function use_hotbar(value)
+    if not hotbar_enabled() or not can_click() or search_focused or not on_action or GetGameTimer() < quick_until then return end
+    local slot = hotbar_slot(value)
+    local row = slot and find_row(hotbar[slot])
+    if not row then return end
+    local action = row.can_equip == true and 'equip' or (row.can_unequip ~= true and row.can_use == true and 'use' or nil)
+    if action then quick_until = GetGameTimer() + 350; on_action(row.key, action) end
+end
+
 local function select_cell(e, quick)
     if not can_click() or not current then return end
     local slot = slot_id(e.id) or slot_id(target_id(e))
@@ -359,12 +406,12 @@ local function ensure_document()
         document = 'ui/inventory.rml', layer = 'menu', visible = false,
         models = { inventory = {
             cells = empty_cells(), t = labels(), selected = '', has_item = false,
-            search_text = '', filtering = false, no_results = false, matches_count = '0', item_label = '', item_detail = '',
+            search_text = '', filtering = false, no_results = false, matches_count = '0', hotbar_enabled = false, hotbar = hotbar_cells(), can_assign_hotbar = false, item_label = '', item_detail = '',
             item_description = '', item_icon = '', item_image = '', item_has_image = false, item_count = '', can_use = false, can_equip = false,
             can_unequip = false, can_show = false, slots = '', weight = '', fill = '0%', cash = '', has_cash = false,
             ghost_visible = false, ghost_icon = '', ghost_image = '', ghost_has_image = false, ghost_label = '', ghost_count = '', ghost_weight = '',
         } },
-        events = { inventory = { 'select_item', 'action', 'close', 'sort', 'clear_search' } },
+        events = { inventory = { 'select_item', 'action', 'close', 'sort', 'clear_search', 'hotbar_assign', 'hotbar_clear', 'hotbar_use' } },
     })
     if not doc then return false, why end
     doc:onModel('select_item', function(key)
@@ -393,10 +440,14 @@ local function ensure_document()
     end
     doc:on('change', '#inventory-search', function(e) set_search(e.value) end)
     doc:onModel('clear_search', function() set_search('') end)
+    doc:onModel('hotbar_assign', assign_hotbar)
+    doc:onModel('hotbar_clear', clear_hotbar)
+    doc:onModel('hotbar_use', use_hotbar)
     doc:on('focus', '#inventory-search', function() search_focused = true end)
     doc:on('blur', '#inventory-search', function() search_focused = false end)
     doc:on('keydown', function(e)
-        if e.key == 'escape' or (e.key == 'i' and not search_focused and e.targetId ~= 'inventory-search' and e.id ~= 'inventory-search') then Grid.close(true) end
+        if e.key == 'escape' or (e.key == 'i' and not search_focused and e.targetId ~= 'inventory-search' and e.id ~= 'inventory-search') then Grid.close(true)
+        elseif not search_focused and e.targetId ~= 'inventory-search' and e.id ~= 'inventory-search' then use_hotbar(e.key) end
     end)
     doc:on('dblclick', '.cell', function(e)
         if e.button == 0 then select_cell(e, true) end
@@ -439,6 +490,14 @@ function Grid.show(rows, view, cash, has_cash, action_cb, close_cb, citizen_id)
         if character_key ~= key or not opened then
             character_key = key
             positions = Prefs.read(key)
+            hotbar_key = key and ('kr_inventory:hotbar:v1:' .. citizen_id) or nil
+            hotbar = {}
+            local saved = Prefs.read(hotbar_key)
+            for i = 1, 5 do
+                local slot = tostring(i)
+                local value = saved[slot]
+                if type(value) == 'string' and #value <= 128 then hotbar[slot] = value end
+            end
             search_text, search_query, search_focused = '', '', false
             quick_until = 0
         end
