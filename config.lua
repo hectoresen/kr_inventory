@@ -10,6 +10,10 @@ Config.currencySymbol = '$'
 -- Presentation only: false restores the original OPX list.
 Config.visualGrid = true
 
+-- Experimental local PNG item art. Enable only after placing tested PNGs in ui/item-icons/.
+-- Missing files or an unavailable file API retain the existing vector pictograms.
+Config.itemArt = false
+
 -- Default key that opens the inventory (each player can rebind it in Settings > Key bindings).
 Config.key = 'I'
 
