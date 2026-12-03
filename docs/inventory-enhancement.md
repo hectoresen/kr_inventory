@@ -91,3 +91,20 @@ Slots, selected-item details and drag preview now support NativeUI img bindings.
 6. If the PNG fails to load despite passing the signature check, collect Open77 client logs and actual resource cache/manifest paths; do not assume decoder support or permissions. The option can be disabled immediately. A game-side decoding error is not currently detectable in the mocked model, so a file that passes the signature but fails decoding may show blank art.
 
 Current blocker: this environment has no game installation, no standard Lua/Busted executable, and direct GitHub cloning failed due to DNS; real extraction and rendering remain unverified. Existing vector markup now has an additional wrapper for conditional rendering, so validate the default layout too. No changes to server data or actions.
+
+## 2026-12-03 — Search and contextual shortcuts
+
+Implemented a NativeUI text input and clear control using the existing blue palette and EN/ES translations. Search is client-side only: it matches the localized label and registered item ID, case-insensitively with Spanish accent folding. It filters visible rows without persisting a different slot layout or changing capacity/weight. A filtered view disables item dragging to avoid hidden targets; clear restores the full grid. Selection moves to a matching row, or becomes empty when nothing matches. Search resets on close/character change and survives updates of the same open inventory.
+
+Right-click selects the clicked item and its existing contextual action panel; this is not a separate popup menu. Left double-click requests equip for an unequipped weapon, or use for a usable non-equipped item. No shortcut destroys, gives or unequips an item. A short 350 ms local guard limits repeated shortcut requests; server validation is unchanged. Existing buttons, quantity dialogs, confirmation for destroy and nearby-player selection remain intact. Inventory toggle is suppressed while search has focus so typing I does not close it; Escape or the close button remain available.
+
+API reference: [Open77 NativeUI documents, data and events](https://open2077.net/docs/native-ui-documents) describes text-control bindings, delegated change/focus/blur/dblclick handlers and mouse button values. Exact support in the deployed client build still needs in-game confirmation.
+
+Validation: added three mocked grid specs (search and preserved positions; keyboard focus; contextual shortcuts and repeat guard). Static inspection confirmed both locale JSONs parse and have matching keys and no unexpected control characters in grid.lua. Lua/Busted is not installed in this environment; no automated Lua suite or in-game run was executed.
+
+### Additional local regression
+- Open the inventory, type a localized label such as cafe/café and an item ID; test empty results, literal punctuation, clearing, sorting while filtered and updating a stack while the filter is active.
+- Type i in the field, confirm the window remains open; Escape and the close button should close it; reopen and confirm the filter is reset.
+- Verify right-click selects the item; double-click water requests use once, double-click an unequipped weapon requests equip, and double-click an inert item or equipped weapon does nothing. Check server responses and existing buttons. Test drag/sort outside search, and verify positions after reconnect.
+- Existing drop is destructive (not a recoverable world item). Do not change this without a separate ground inventory implementation.
+- Still pending: native quantity controls/context popup if wanted, server-backed stacks and secondary inventories, hotbar and wardrobe, real item image extraction and all runtime validation.
