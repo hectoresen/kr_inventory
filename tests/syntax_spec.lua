@@ -19,6 +19,7 @@ local files = {
     "client/modules/target.lua",
     "client/modules/ui.lua",
     "client/modules/grid.lua",
+    "client/modules/stash_grid.lua",
     "client/modules/layout.lua",
     "client/modules/preferences.lua",
 }
