@@ -20,7 +20,10 @@
                      data-class-selected="cell.occupied &amp;&amp; cell.key == selected" data-event-click="select_item(cell.key)">
                     <path class="slot-frame" view-box="0 0 64 60" preserve-aspect="none"
                           d="M1 12 V1 H13 M51 1 H63 V12 M63 48 V59 H51 M13 59 H1 V48"/>
-                    <div class="cell-icon" data-if="cell.occupied" data-rml="cell.icon"></div>
+                    <div class="cell-icon" data-if="cell.occupied">
+                        <img class="item-art" data-if="cell.has_image" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" data-attr-src="cell.image"/>
+                        <div class="vector-art" data-if="!cell.has_image" data-rml="cell.icon"></div>
+                    </div>
                     <span class="count" data-if="cell.occupied">×{{cell.count}}</span>
                     <span class="cell-label" data-if="cell.occupied">{{cell.label}}</span>
                     <span class="cell-weight" data-if="cell.occupied">{{cell.weight}}</span>
@@ -31,7 +34,10 @@
         </div>
         <div id="right">
             <div class="section"><span>{{t.grid_selected}}</span></div>
-            <div class="detail-icon" data-if="has_item" data-rml="item_icon"></div>
+            <div class="detail-icon" data-if="has_item">
+                <img class="item-art" data-if="item_has_image" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" data-attr-src="item_image"/>
+                <div class="vector-art" data-if="!item_has_image" data-rml="item_icon"></div>
+            </div>
             <div class="item-title"><span>{{item_label}}</span></div>
             <div class="detail"><span>{{item_detail}}</span></div>
             <div class="description"><span>{{item_description}}</span></div>
@@ -54,7 +60,10 @@
     </div>
 </div>
 <div id="drag-ghost" data-if="ghost_visible">
-    <div class="ghost-icon" data-rml="ghost_icon"></div>
+    <div class="ghost-icon">
+        <img class="item-art" data-if="ghost_has_image" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" data-attr-src="ghost_image"/>
+        <div class="vector-art" data-if="!ghost_has_image" data-rml="ghost_icon"></div>
+    </div>
     <span class="ghost-count">×{{ghost_count}}</span>
     <span class="ghost-label">{{ghost_label}}</span>
     <span class="ghost-weight">{{ghost_weight}}</span>
