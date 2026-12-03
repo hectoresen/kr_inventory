@@ -34,10 +34,13 @@ files {
 	"client/modules/target.lua",
 	"client/modules/ui.lua",
 	"client/modules/grid.lua",
+	"client/modules/stash_grid.lua",
 	"client/modules/layout.lua",
 	"client/modules/preferences.lua",
 	"ui/inventory.rml",
 	"ui/inventory.rcss",
+	"ui/stash.rml",
+	"ui/stash.rcss",
 	"ui/item-icons/*.png",
 	"locales/*.json",
 }
