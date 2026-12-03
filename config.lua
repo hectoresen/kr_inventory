@@ -14,6 +14,9 @@ Config.visualGrid = true
 -- Missing files or an unavailable file API retain the existing vector pictograms.
 Config.itemArt = false
 
+-- Experimental two-container stash interface; false keeps the original OPX menu.
+Config.visualStash = false
+
 -- Default key that opens the inventory (each player can rebind it in Settings > Key bindings).
 Config.key = 'I'
 
