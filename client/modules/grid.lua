@@ -38,9 +38,16 @@ local function item_image(row)
     local item = row.item
     if type(item) ~= 'string' or not item:match('^[a-z0-9_]+$') or #item > 96 then return '' end
     if art_cache[item] ~= nil then return art_cache[item] end
-    if type(LoadResourceFile) ~= 'function' or type(GetCurrentResourceName) ~= 'function' then return '' end
     local path = 'ui/item-icons/' .. item .. '.png'
-    local ok, data = pcall(function() return LoadResourceFile(GetCurrentResourceName(), path) end)
+    local ok, data = false, nil
+    -- Locale already uses this resource-relative API; retain compatibility with the alternate loader.
+    if Open77 and Open77.resource and type(Open77.resource.readFile) == 'function' then
+        ok, data = pcall(Open77.resource.readFile, path)
+    end
+    if (not ok or type(data) ~= 'string') and type(LoadResourceFile) == 'function'
+        and type(GetCurrentResourceName) == 'function' then
+        ok, data = pcall(function() return LoadResourceFile(GetCurrentResourceName(), path) end)
+    end
     -- PNG signature check prevents choosing empty/non-PNG files; decoder validity is a runtime test.
     local image = ok and type(data) == 'string' and #data > 8
         and data:sub(1, 8) == '\137PNG\r\n\26\n' and ('/' .. path) or ''
