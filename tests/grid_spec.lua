@@ -1,7 +1,7 @@
 local resource = 'client/modules/'
 local Layout = assert(loadfile(resource .. 'layout.lua'))()
 
-local function load_grid(fail_create, saved, art)
+local function load_grid(fail_create, saved, art, hotbar)
     saved = saved or {}
     local state = { actions = {}, events = {}, closes = 0, visible = false, focused = false, time = 0 }
     local doc = {}
@@ -27,7 +27,7 @@ local function load_grid(fail_create, saved, art)
     function doc:focus() state.focused = true end
     function doc:blur() state.focused = false end
     local env = {
-        Config = { itemArt = art ~= nil and art.enabled == true },
+        Config = { itemArt = art ~= nil and art.enabled == true, hotbar = hotbar == true },
         GetCurrentResourceName = function() return "kr_inventory" end,
         LoadResourceFile = function(resource, path)
             assert(resource == "kr_inventory")
@@ -178,6 +178,31 @@ describe("KR Inventory grid", function()
         s.time = 800
         s.events["dblclick:.cell"]({ id = "slot-3", button = 0 })
         assert.are.equal(2, #s.actions)
+    end)
+
+    it("assigns per-character quick slots and resolves the current snapshot", function()
+        local saved = {}
+        local _, s, show = load_grid(false, saved, nil, true)
+        assert.is_true(show({ row("stack:water", "Water"), row("stack:bread", "Bread") }, 2))
+        s.events.hotbar_assign("1")
+        assert.are.equal("Water", s.model.hotbar[1].label)
+        s.events.hotbar_assign("2")
+        assert.is_false(s.model.hotbar[1].assigned)
+        assert.are.equal("stack:water", saved["kr_inventory:hotbar:v1:CID1"]["2"])
+        s.events.keydown({ key = "2" })
+        assert.same({ "stack:water", "use" }, s.actions[1])
+        s.events.keydown({ key = "2" })
+        assert.are.equal(1, #s.actions)
+        assert.is_true(show({ row("stack:bread", "Bread") }, 1))
+        s.time = 500
+        s.events.hotbar_use("2")
+        assert.are.equal(1, #s.actions)
+        assert.is_false(s.model.hotbar[2].available)
+        local _, restored, reconnect = load_grid(false, saved, nil, true)
+        assert.is_true(reconnect({ row("stack:water", "Water") }, 1))
+        assert.is_true(restored.model.hotbar[2].available)
+        restored.events.hotbar_clear("2")
+        assert.is_false(restored.model.hotbar[2].assigned)
     end)
 
     it("updates cash and releases focus once on closure", function()
