@@ -61,14 +61,14 @@ local function ensure_document()
         initial.t[key] = Locale.t(key)
     end
     local handle, why = Open77.ui.create({ document = 'ui/stash.rml', layer = 'menu', visible = false,
-        models = { stash = initial }, events = { stash = { 'select_item', 'quantity', 'transfer', 'close' } } })
+        models = { stash = initial }, events = { stash = { 'select_item', 'adjust_quantity', 'transfer', 'close' } } })
     if not handle then return false, why end
     handle:onModel('select_item', function(key)
         if not session or session.pending or not session.lookup[key] then return end
         session.selected, session.quantity, session.status = key, 1, ''
         render()
     end)
-    handle:onModel('quantity', function(mode)
+    handle:onModel('adjust_quantity', function(mode)
         local s = session
         if not s or s.pending or not s.lookup[s.selected] then return end
         local max = max_amount(s.lookup[s.selected])
@@ -137,7 +137,7 @@ function StashGrid.result(name, token, ok, why)
         return StashGrid.close(false)
     end
     s.pending = nil
-    s.status = ''
+    s.status = ok and '' or Locale.t('stash_refused')
     render()
 end
 
