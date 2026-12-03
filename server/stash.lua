@@ -26,12 +26,12 @@ local function near(st)
 	return dx * dx + dy * dy + dz * dz <= max * max
 end
 
-function Stash.SendView(st)
+function Stash.SendView(st, initial)
 	local session = st.stash
 	local stash = session and Stash.list[session.name]
 	if not stash or not session.box then return end
 	TriggerClientEvent('opx_inventory:stash', st.source, session.name, stash.label,
-		Inv.View(session.box), Inv.View(st.pockets))
+		Inv.View(session.box), Inv.View(st.pockets), initial == true)
 end
 
 function Stash.Close(st)
@@ -70,7 +70,7 @@ function Stash.Open(source, name, options)
 	if st.stash and st.stash.box then
 		st.stash.position = position(source)
 		st.stash.box.capacityG, st.stash.box.slots = capacity, slots
-		Stash.Refresh(name)
+		Stash.Refresh(name, source)
 		return true
 	end
 
@@ -88,7 +88,7 @@ function Stash.Open(source, name, options)
 		if Inv.players[source] ~= st or st.stash ~= session then return Store.Release(c) end
 		session.box = c
 		c.capacityG, c.slots = stash.capacityG, stash.slots
-		Stash.SendView(st)
+		Stash.SendView(st, true)
 	end)
 	return true
 end
@@ -112,11 +112,11 @@ function Stash.Move(st, direction, name, item, count, instanceId)
 end
 
 -- After a change of a stash: everyone looking at it gets the new contents.
-function Stash.Refresh(name)
+function Stash.Refresh(name, openingSource)
 	local stash = Stash.list[name]
 	if not stash then return end
 	for source in pairs(stash.viewers) do
 		local st = Inv.Get(source)
-		if st and st.stash and st.stash.name == name then Stash.SendView(st) end
+		if st and st.stash and st.stash.name == name then Stash.SendView(st, source == openingSource) end
 	end
 end
