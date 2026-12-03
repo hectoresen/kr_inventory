@@ -69,3 +69,6 @@ body { width: 100%; height: 100%; font-family: "Rajdhani"; font-size: 13.77dp; c
 .ghost-label, .ghost-weight { position: absolute; left: 3dp; right: 3dp; text-align: center; white-space: nowrap; overflow: hidden; }
 .ghost-label { bottom: 13dp; font-size: 10.012dp; color: #efffff; }
 .ghost-weight { bottom: 2dp; font-size: 8.6dp; color: #b8e3eb; }
+
+/* Keep art in the existing blue layout; do not tint full-color assets. */
+.vector-art, .item-art { display: block; width: 100%; height: 100%; pointer-events: none; }
