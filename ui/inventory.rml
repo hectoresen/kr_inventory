@@ -15,6 +15,13 @@
     <div id="content">
         <div id="left">
             <div class="section"><span>{{t.grid_objects}}</span><div class="spacer"></div><span class="muted">{{slots}}</span></div>
+            <div class="search-bar">
+                <input id="inventory-search" type="text" maxlength="80" data-value="search_text" data-attr-placeholder="t.grid_search"/>
+                <div class="search-clear clickable" data-if="filtering" data-event-click="clear_search()" data-attr-title="t.grid_clear_search"><span>×</span></div>
+                <span class="search-count" data-if="filtering">{{matches_count}}</span>
+            </div>
+            <div class="search-hint" data-if="filtering">{{t.grid_filter_hint}}</div>
+            <div class="search-hint" data-if="no_results">{{t.grid_no_results}}</div>
             <div id="scroll"><div id="grid">
                 <div class="cell" data-for="cell : cells" data-attr-id="cell.id" data-if="cell.visible" data-class-occupied="cell.occupied"
                      data-class-selected="cell.occupied &amp;&amp; cell.key == selected" data-event-click="select_item(cell.key)">
@@ -41,6 +48,7 @@
             <div class="item-title"><span>{{item_label}}</span></div>
             <div class="detail"><span>{{item_detail}}</span></div>
             <div class="description"><span>{{item_description}}</span></div>
+            <div class="search-hint" data-if="has_item">{{t.grid_quick_hint}}</div>
             <div class="actions-gap"></div>
             <div id="action-use" class="action primary clickable" data-if="can_use" data-event-click="action('use')"><span>{{t.use}}</span></div>
             <div id="action-equip" class="action primary clickable" data-if="can_equip" data-event-click="action('equip')"><span>{{t.equip}}</span></div>
