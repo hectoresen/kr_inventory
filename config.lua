@@ -17,6 +17,9 @@ Config.itemArt = false
 -- Experimental two-container stash interface; false keeps the original OPX menu.
 Config.visualStash = false
 
+-- Experimental local item shortcuts, active only inside the open inventory (no global key capture).
+Config.hotbar = false
+
 -- Default key that opens the inventory (each player can rebind it in Settings > Key bindings).
 Config.key = 'I'
 
