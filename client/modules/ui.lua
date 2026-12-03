@@ -6,6 +6,7 @@ local Dialog = assert(require('@opx_dialog'))
 local Locale = assert(require('client.modules.locale'))
 local Catalogue = assert(require('client.modules.catalogue'))
 local Grid = assert(require('client.modules.grid'))
+local StashGrid = assert(require('client.modules.stash_grid'))
 
 local L = Locale.t
 local UI = {}
@@ -469,6 +470,10 @@ end
 function UI.showPockets(v, open)
 	if type(v) ~= 'table' or type(v.rows) ~= 'table' then return end
 	view = v -- target refreshes this reference even when no interface is open.
+	if StashGrid.is_open() then
+		if not open then return end
+		StashGrid.close(true)
+	end
 	if Config.visualGrid == false or (main and main:isOpen()) then
 		return show_native_pockets(v, open)
 	end
@@ -484,6 +489,7 @@ function UI.showPockets(v, open)
 end
 
 function UI.toggle()
+	if StashGrid.is_open() then return StashGrid.close(true) end
 	if Grid.is_open() then
 		if Grid.is_search_focused() then return end
 		return Grid.close(true)
@@ -499,9 +505,37 @@ end
 
 -- Stash --------------------------------------------------------------------------------------
 
-function UI.showStash(name, label, box, pockets)
+local function stash_grid_rows(v)
+	local result = {}
+	for _, row in ipairs(sortRows(v.rows)) do
+		result[#result + 1] = { key = rowKey(row), item = row.item, instance = row.instance,
+			count = row.count, label = rowLabel(row), detail = rowRight(row) }
+	end
+	return result
+end
+
+function UI.stashResult(name, token, ok, why)
+	StashGrid.result(name, token, ok, why)
+end
+
+function UI.showStash(name, label, box, pockets, initial)
+	if type(box) ~= 'table' or type(pockets) ~= 'table' or type(box.rows) ~= 'table' or type(pockets.rows) ~= 'table' then return end
+	if Config.visualStash == true then
+		local legacy = stashMenu and stashMenu:isOpen() and stashName == name
+		if not initial and StashGrid.name() ~= name and not legacy then return end
+		if Grid.is_open() then Grid.close(true) end
+		if not legacy then
+			view = pockets
+			local title = type(label) == 'string' and label ~= '' and label or L('stash')
+			local ok, why = StashGrid.show(name, title, stash_grid_rows(box), stash_grid_rows(pockets),
+				subtitle(box), subtitle(pockets), function(action, row, count, token)
+					send(action, { stash = name, item = row.item, count = count, instance = row.instance, requestId = token })
+				end, function() TriggerServerEvent('opx_inventory:stashClose') end)
+			if ok then return end
+			print('[kr_inventory] stash grid unavailable, using OPX menu: ' .. tostring(why))
+		end
+	end
 	if Grid.is_open() then Grid.close(true) end
-	if type(box) ~= 'table' or type(pockets) ~= 'table' then return end
 	view = pockets
 	stashRows = {}
 	local elements = { { type = 'separator', label = L('stash_take') } }
@@ -539,6 +573,7 @@ end
 -- Staff view (read-only) ---------------------------------------------------------------------
 
 function UI.showStaff(target, v)
+	StashGrid.close(true)
 	-- Do not clear the server's newly opened staff session.
 	if Grid.is_open() then Grid.close(false) end
 	if type(v) ~= 'table' or type(v.rows) ~= 'table' then return end
@@ -556,21 +591,24 @@ function UI.showStaff(target, v)
 end
 
 function UI.closeAll()
+	StashGrid.close(true)
 	Grid.close(true)
 	Menu.closeAll()
 	main, child, stashMenu = nil, nil, nil
 end
 
 AddEventHandler('open77:pauseKey', function()
+	StashGrid.close(true)
 	if Grid.is_open() then Grid.close(true) end
 end)
 
 AddEventHandler('kiroshi_character_creator:visibility', function(open)
+	if open then StashGrid.close(true) end
 	if open and Grid.is_open() then Grid.close(true) end
 end)
 
 AddEventHandler('onClientResourceStop', function(name)
-	if name == GetCurrentResourceName() then Grid.close(false) end
+	if name == GetCurrentResourceName() then StashGrid.close(false); Grid.close(false) end
 end)
 
 return UI
