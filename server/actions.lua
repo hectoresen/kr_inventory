@@ -275,8 +275,15 @@ local ACTIONS = {
 
 RegisterNetEvent('opx_inventory:action', function(action, data)
 	local src = Inv.ToSource(source)
-	if not src or not allowed(src) then return end
-	if type(data) ~= 'table' then return end
+	if not src or type(data) ~= 'table' then return end
+	-- Optional correlated acknowledgement for the new stash UI; legacy callers send no requestId.
+	local token = (action == 'put' or action == 'take') and Inv.ToCount(data.requestId, 2147483646) or nil
+	local function result(ok, why)
+		if token and type(data.stash) == 'string' and #data.stash <= 48 then
+			TriggerClientEvent('kr_inventory:stashResult', src, data.stash, token, ok == true, why)
+		end
+	end
+	if not allowed(src) then return result(false, 'busy') end
 	-- Give cash has its own fields (target, amount) and no item.
 	if action == 'givecash' then return giveCashRequest(src, data) end
 	-- Show has its own fields (target, item?, instance?) and moves nothing.
@@ -289,12 +296,15 @@ RegisterNetEvent('opx_inventory:action', function(action, data)
 		target = data.target,
 		stash = type(data.stash) == 'string' and #data.stash <= 48 and data.stash or nil,
 	}
-	if action ~= 'equip' and action ~= 'unequip' and (not clean.item or not clean.count) then return end
-	if data.instance ~= nil and not clean.instance then return end
+	if action ~= 'equip' and action ~= 'unequip' and (not clean.item or not clean.count) then return result(false, 'invalid_amount') end
+	if data.instance ~= nil and not clean.instance then return result(false, 'not_found') end
 	if clean.instance then clean.count = 1 end
 	local st = Inv.Get(src)
-	if not st then return end
-	if st.locked then return Inv.Notify(src, 'error_busy', nil, 'error') end
+	if not st then return result(false, 'not_loaded') end
+	if st.locked then
+		Inv.Notify(src, 'error_busy', nil, 'error')
+		return result(false, 'busy')
+	end
 
 	CreateThread(function()
 		local ok, why
@@ -313,6 +323,7 @@ RegisterNetEvent('opx_inventory:action', function(action, data)
 		-- A change refreshes the views by itself; this answers a refusal that changed nothing.
 		if current.viewOpen then Inv.SendView(current) end
 		if current.stash then Stash.SendView(current) end
+		result(ok, why)
 	end)
 end)
 
