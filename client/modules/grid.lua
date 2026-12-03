@@ -7,6 +7,8 @@ local MAX_CELLS = 200 -- upstream Inv.Rows cap; fixed-length model avoids RmlUi 
 local handle, opened, current, selected, on_action, on_close, closed_at
 local positions, character_key, drag, suppress_until = {}, nil, nil, 0
 local panel_position, restore_token = nil, 0
+local search_text, search_query, search_focused = '', '', false
+local quick_until = 0
 local WINDOW_KEY = 'kr_inventory:window:v1'
 local icons = {
     water = 'M9 2 H15 V6 L18 9 V21 L15 23 H9 L6 21 V9 L9 6 Z M9 6 H15 M7 12 H17 M7 18 H17',
@@ -50,6 +52,19 @@ local function find_row(key)
     end
 end
 
+-- Case/accent insensitive for the supported English and Spanish locales.
+local accents = { ['á']='a', ['é']='e', ['í']='i', ['ó']='o', ['ú']='u', ['ü']='u', ['ñ']='n',
+    ['Á']='a', ['É']='e', ['Í']='i', ['Ó']='o', ['Ú']='u', ['Ü']='u', ['Ñ']='n' }
+local function normalize(value)
+    return (tostring(value or ''):gsub('[\194-\244][\128-\191]+', accents):lower():match('^%s*(.-)%s*$'))
+end
+
+local function matches(row)
+    if search_query == '' then return true end
+    return row ~= nil and (normalize(row.label):find(search_query, 1, true) ~= nil
+        or normalize(row.item):find(search_query, 1, true) ~= nil)
+end
+
 local function row_weight(row)
     local grams = row and row.weight_g
     if type(grams) ~= 'number' or grams < 0 or grams ~= grams or grams == math.huge then return '' end
@@ -79,8 +94,8 @@ end
 local function labels()
     local result = {}
     for _, key in ipairs({ 'grid_title', 'grid_objects', 'grid_weight', 'grid_selected', 'grid_cash',
-        'grid_sort_weight', 'grid_sort_name', 'grid_close', 'use', 'equip', 'unequip', 'show', 'give', 'inspect', 'drop' }) do
-        result[key] = key == 'grid_close' and Locale.t(key) or Locale.t(key):upper()
+        'grid_sort_weight', 'grid_sort_name', 'grid_close', 'grid_search', 'grid_clear_search', 'grid_no_results', 'grid_quick_hint', 'grid_filter_hint', 'use', 'equip', 'unequip', 'show', 'give', 'inspect', 'drop' }) do
+        result[key] = (key == 'grid_close' or key:match('^grid_search') or key == 'grid_clear_search' or key:match('_hint$') or key == 'grid_no_results') and Locale.t(key) or Locale.t(key):upper()
     end
     return result
 end
@@ -91,21 +106,30 @@ local function render()
     local slots = slot_capacity()
     local arranged, next_positions = Layout.reconcile(rows, positions, slots)
     store_positions(next_positions)
+    local matched = 0
     for i = 1, slots do
         local row = arranged[i]
         local image = item_image(row)
+        local visible = search_query == '' or (row ~= nil and matches(row))
+        if row and visible then matched = matched + 1 end
         cells[i] = {
             id = 'slot-' .. i, key = row and row.key or '', label = row and row.label or '', count = row and row.count or '',
-            icon = row and icon_markup(row.icon) or '', image = image, has_image = image ~= '', weight = row_weight(row), visible = true, occupied = row ~= nil,
+            icon = row and icon_markup(row.icon) or '', image = image, has_image = image ~= '', weight = row_weight(row), visible = visible, occupied = row ~= nil,
         }
     end
     local row = find_row(selected)
-    if not row then row = rows[1]; selected = row and row.key or '' end
+    if not row or not matches(row) then
+        row = nil
+        for _, candidate in ipairs(rows) do if matches(candidate) then row = candidate; break end end
+        selected = row and row.key or ''
+    end
     local image = item_image(row)
     local capacity = tonumber(v.capacityG) or 0
     local fraction = capacity > 0 and math.max(0, math.min(100, (tonumber(v.weightG) or 0) * 100 / capacity)) or 0
     handle:merge('inventory', {
         cells = cells, t = labels(), selected = selected, has_item = row ~= nil,
+        search_text = search_text, filtering = search_query ~= '', no_results = search_query ~= '' and matched == 0,
+        matches_count = tostring(matched),
         item_label = row and row.label or Locale.t('empty'),
         item_detail = row and row.detail or '', item_description = row and row.description or '',
         item_icon = row and icon_markup(row.icon) or '', item_image = image, item_has_image = image ~= '', item_count = row and row.count or '',
@@ -226,7 +250,7 @@ local function window_down(e)
 end
 
 local function item_down(e)
-    if not valid_press(e) then return end
+    if not valid_press(e) or search_query ~= '' then return end
     cancel_drag()
     local origin = slot_id(e.id) or slot_id(target_id(e))
     local arranged = Layout.reconcile(current.rows, positions, slot_capacity())
@@ -285,6 +309,25 @@ local function can_click()
     return opened and not (drag and drag.moved) and GetGameTimer() >= suppress_until
 end
 
+local function select_cell(e, quick)
+    if not can_click() or not current then return end
+    local slot = slot_id(e.id) or slot_id(target_id(e))
+    if not slot then return end
+    local arranged = Layout.reconcile(current.rows, positions, slot_capacity())
+    local row = arranged[slot]
+    if not row or not matches(row) then return end
+    selected = row.key
+    render(); restore_window()
+    if not quick or not on_action or GetGameTimer() < quick_until then return end
+    -- Never destroy, give or toggle unequip on a shortcut. All intents use the existing adapter.
+    local action = row.can_equip == true and 'equip' or (row.can_unequip ~= true and row.can_use == true and 'use' or nil)
+    if action then quick_until = GetGameTimer() + 350; on_action(row.key, action) end
+end
+
+function Grid.is_search_focused()
+    return opened == true and search_focused
+end
+
 function Grid.is_open()
     return opened == true
 end
@@ -301,6 +344,7 @@ function Grid.close(notify)
     cancel_drag()
     restore_token = restore_token + 1
     opened, current, selected = false, nil, nil
+    search_text, search_query, search_focused = '', '', false
     closed_at = GetGameTimer()
     if handle then
         pcall(function() handle:blur() end)
@@ -314,20 +358,23 @@ local function ensure_document()
     local doc, why = Open77.ui.create({
         document = 'ui/inventory.rml', layer = 'menu', visible = false,
         models = { inventory = {
-            cells = empty_cells(), t = labels(), selected = '', has_item = false, item_label = '', item_detail = '',
+            cells = empty_cells(), t = labels(), selected = '', has_item = false,
+            search_text = '', filtering = false, no_results = false, matches_count = '0', item_label = '', item_detail = '',
             item_description = '', item_icon = '', item_image = '', item_has_image = false, item_count = '', can_use = false, can_equip = false,
             can_unequip = false, can_show = false, slots = '', weight = '', fill = '0%', cash = '', has_cash = false,
             ghost_visible = false, ghost_icon = '', ghost_image = '', ghost_has_image = false, ghost_label = '', ghost_count = '', ghost_weight = '',
         } },
-        events = { inventory = { 'select_item', 'action', 'close', 'sort' } },
+        events = { inventory = { 'select_item', 'action', 'close', 'sort', 'clear_search' } },
     })
     if not doc then return false, why end
     doc:onModel('select_item', function(key)
-        if can_click() and find_row(key) then selected = key; render(); restore_window() end
+        local row = find_row(key)
+        if can_click() and row and matches(row) then selected = key; render(); restore_window() end
     end)
     doc:onModel('action', function(action)
         if not can_click() or not on_action then return end
-        if action == 'cash' or find_row(selected) then on_action(selected, action) end
+        local row = find_row(selected)
+        if action == 'cash' or (row and matches(row)) then on_action(selected, action) end
     end)
     doc:onModel('close', function() if can_click() then Grid.close(true) end end)
     doc:onModel('sort', function(mode)
@@ -335,8 +382,27 @@ local function ensure_document()
         local next_positions = Layout.sort(current.rows, mode)
         if next_positions then store_positions(next_positions); render(); restore_window() end
     end)
+    local function set_search(value)
+        if not opened or not current or type(value) ~= 'string' then return end
+        -- Native text input limits length; ignore malformed oversized events instead of cutting UTF-8.
+        if #value > 512 then return end
+        if value == search_text then return end
+        cancel_drag()
+        search_text, search_query = value, normalize(value)
+        render(); restore_window()
+    end
+    doc:on('change', '#inventory-search', function(e) set_search(e.value) end)
+    doc:onModel('clear_search', function() set_search('') end)
+    doc:on('focus', '#inventory-search', function() search_focused = true end)
+    doc:on('blur', '#inventory-search', function() search_focused = false end)
     doc:on('keydown', function(e)
-        if e.key == 'escape' or e.key == 'i' then Grid.close(true) end
+        if e.key == 'escape' or (e.key == 'i' and not search_focused and e.targetId ~= 'inventory-search' and e.id ~= 'inventory-search') then Grid.close(true) end
+    end)
+    doc:on('dblclick', '.cell', function(e)
+        if e.button == 0 then select_cell(e, true) end
+    end)
+    doc:on('mousedown', '.cell', function(e)
+        if e.button == 1 then select_cell(e, false) else item_down(e) end
     end)
     handle = doc
     if doc.watch then doc:watch('#panel') end
@@ -344,7 +410,6 @@ local function ensure_document()
     doc:on('mousedown', '#header-rule', window_down)
     doc:on('mousedown', '#footer-rule', window_down)
     doc:on('mousedown', '#foot', window_down)
-    doc:on('mousedown', '.cell', item_down)
     doc:on('mousemove', pointer_move)
     -- Delegated mouseup gives the cell id even when its child was hit. Global fallback also handles releases outside.
     doc:on('mouseup', '.cell', function(e) pointer_up(e, slot_id(e.id)) end)
@@ -355,6 +420,7 @@ local function ensure_document()
     end)
     if doc.onEvent then doc:onEvent('focus', function(name)
         if name == 'blur' then
+            search_focused = false
             if drag and drag.kind == 'panel' and drag.moved and panel_position then
                 Prefs.write(WINDOW_KEY, panel_position)
             end
@@ -373,6 +439,8 @@ function Grid.show(rows, view, cash, has_cash, action_cb, close_cb, citizen_id)
         if character_key ~= key or not opened then
             character_key = key
             positions = Prefs.read(key)
+            search_text, search_query, search_focused = '', '', false
+            quick_until = 0
         end
         if not opened then panel_position = Prefs.read(WINDOW_KEY); suppress_until = 0 end
         current = { rows = rows, view = view, cash = cash, has_cash = has_cash }
